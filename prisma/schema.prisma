@@ -1,15 +1,49 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-model Buyer
+model Buyer {
+  id                String             @id @default(cuid())
+  username          String             @unique
+  displayUsername   String?
+  orders            Order[]
+  OrderGroups       OrderGroup[]
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+}
+
+model OrderGroup {
+  id        String   @id @default(cuid())
+  buyerId   String
+  orderDate DateTime @db.Date
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  orders    Order[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([buyerId, orderDate])
+}
+
+model Order {
+  id                 String           @id @default(cuid())
+  whatnotOrderId     String           @unique
+  buyerId            String
+  orderGroupId       String
+  itemCost           Decimal          @db.Decimal(12, 2)
+  quantity           Int              @default(1)
+  orderedAt          DateTime         @db.Timestamptz(3)
+  orderDate          DateTime         @db.Date
+  buyer              Buyer            @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  orderGroup         OrderGroup @relation(fields: [orderGroupId], references: [id], onDelete: Restrict)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([buyerId, orderDate])
+  @@index([orderGroupId])
+}
